@@ -35,3 +35,9 @@ Use an empty browser profile or a separate localhost port. The following measure
 ## Reporting actual use
 
 If you rely on JumpForge in a club, class, or another project, describe which part you use and what would break if it changed. A public project link is helpful when you have permission to share it. No athlete records are needed.
+
+## Check Flight Lab
+
+Open [Flight Lab](https://antman1976.github.io/app/flight-lab/) and add the sample. Change the rate to 240 fps and the landing frame to 264, keeping takeoff at 104. The estimate should stay at 21.45 in, with a narrower timing range. Add that second trial and export the log. The CSV should preserve both sets of markers, both rates and both unit systems.
+
+Useful contributions include checking the slider with a screen reader, sharing examples of confusing frame labels in video editors, and testing CSV downloads on mobile. Include the frame numbers and capture rate in a bug report. Please leave out videos and personal records.

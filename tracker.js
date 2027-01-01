@@ -181,6 +181,10 @@ const JumpTracker = (() => {
         </div>
       </form>
       ${history(tracker)}
+      <a class="panel section lab-link" href="./flight-lab/" target="_blank" rel="noopener">
+        <strong>Flight Lab <span aria-hidden="true">↗</span></strong>
+        <span>Estimate jump height from video frames in a new tab.</span>
+      </a>
     </div>`;
   }
 

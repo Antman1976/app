@@ -21,6 +21,12 @@ JumpForge is a browser app for athletes who want to compare their standing verti
 
 For example, if you log a 24-inch standing jump in week 1 and a 26-inch jump in week 3, the change is **+2 inches**. Week 2 stays blank. Your approach jump can start in a different week.
 
+## Estimate a jump from video frames
+
+Open [Flight Lab](https://antman1976.github.io/app/flight-lab/) from the tracker or use the [standalone JavaScript module](flight-lab/README.md). Enter the original capture rate and two frame numbers from your own video player. Move the time slider to inspect the modeled flight, compare attempts, then export the trial log. The video stays on your device.
+
+The example uses frames 104 and 184 at 120 fps. The estimated rise is 21.45 inches. Changing the duration by one frame either way gives 20.92 to 21.99 inches. The model assumes the same center-of-mass height at takeoff and landing. It measures a different quantity than a jump-touch test, so Flight Lab keeps the trial log separate from your weekly records.
+
 ## Workouts and backups
 
 - **Home** shows today's session, completion counts, and both jump records.

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a101b">
+  <title>Flight Lab | JumpForge</title>
+  <meta name="description" content="Estimate jump height from video frame numbers, inspect the flight model, compare trials and export your data.">
+  <link rel="icon" href="../logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="lab.css">
+  <script defer src="flight.js"></script>
+  <script defer src="lab.js"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="../"><img src="../logo.svg" alt="" width="34" height="34">JumpForge</a>
+    <a class="code" href="https://github.com/Antman1976/app/tree/main/flight-lab">View source <span aria-hidden="true">↗</span></a>
+  </header>
+  <main>
+    <div class="lead">
+      <h1>Flight Lab</h1>
+      <p>Estimate jump height from two video frames. Your footage stays on your device.</p>
+    </div>
+    <noscript>Enable JavaScript for the calculator or use the equations below.</noscript>
+    <div class="grid">
+      <form id="markers" novalidate class="panel">
+        <div class="row">
+          <h2>Frame markers</h2>
+          <button class="plain" id="example" type="button">Load example</button>
+        </div>
+        <label for="fps">Capture rate <span>frames per second</span></label>
+        <input id="fps" type="number" value="120" min="1" max="1000000" step="any" inputmode="decimal" required>
+        <div class="presets" aria-label="Capture rate presets" role="group">
+          <button type="button" data-rate="30">30</button>
+          <button type="button" data-rate="60">60</button>
+          <button type="button" data-rate="120">120</button>
+          <button type="button" data-rate="240">240</button>
+        </div>
+        <div class="pair">
+          <div><label for="takeoff">Takeoff</label><input type="number" id="takeoff" value="104" min="0" step="1" inputmode="numeric" aria-describedby="markTips" required></div>
+          <div><label for="landing">Landing</label><input type="number" id="landing" value="184" min="1" step="1" inputmode="numeric" aria-describedby="markTips" required></div>
+        </div>
+        <p id="markTips">Use the first frame with both feet off the ground and the first frame back in contact. Use the original recording rate.</p>
+        <p id="error" role="alert" hidden></p>
+        <button class="primary" id="add" type="submit"><span aria-hidden="true">＋</span> Add trial</button>
+      </form>
+      <section class="panel chart">
+        <div class="row">
+          <h2>Estimated rise</h2>
+          <div class="units" role="group" aria-label="Height unit">
+            <button type="button" aria-label="Inches" data-unit="in" aria-pressed="true">in</button>
+            <button type="button" aria-label="Centimeters" data-unit="cm" aria-pressed="false">cm</button>
+          </div>
+        </div>
+        <div role="status" aria-atomic="true">
+          <div class="answer"><strong id="height">—</strong> <span id="unit">in</span><span id="mode">Example</span></div>
+          <div class="sub" id="interval"></div>
+        </div>
+        <div id="trace">
+          <svg viewBox="0 0 460 158" role="img" aria-label="Ideal vertical displacement over time. Drag the time slider to inspect the curve.">
+            <defs>
+              <linearGradient id="area" x2="0" y2="1">
+                <stop stop-color="#45baff" stop-opacity=".33"/><stop offset="1" stop-color="#258aff" stop-opacity=".03"/>
+              </linearGradient>
+              <pattern id="grid" width="35" height="30" patternUnits="userSpaceOnUse" x="20" y="15">
+                <path d="M0 30V0H35" fill="none" stroke="#30455f" stroke-width="1"/>
+              </pattern>
+            </defs>
+            <rect x="20" y="15" width="420" height="121" fill="url(#grid)"/>
+            <path d="M20 135H440" stroke="#52708e"/>
+            <path d="M20 135Q230 -105 440 135Z" fill="url(#area)"/>
+            <path d="M20 135Q230 -105 440 135" fill="none" stroke="#65c5ff" stroke-width="3"/>
+            <g fill="#9eb4cd" font-size="13"><text x="20" y="154">Takeoff</text><text x="440" y="154" text-anchor="end">Landing</text></g>
+            <g fill="#071525" stroke="#65c5ff" stroke-width="3"><circle cx="20" cy="135" r="4"/><circle cx="440" cy="135" r="4"/></g>
+            <path id="guide" stroke="#67eed0" stroke-dasharray="4 4" d="M230 15V135"/>
+            <g id="dot" transform="translate(230 15)" fill="#70ffda"><circle r="14" opacity=".19"/><circle r="6" stroke="#102337" stroke-width="2"/></g>
+          </svg>
+          <input id="scrub" type="range" min="0" max="100" step="1" value="50" aria-label="Time through the flight">
+          <div class="readout"><span id="when"></span><strong id="rise"></strong><span id="speed"></span></div>
+        </div>
+        <p id="empty" hidden>Enter valid frame numbers and a capture rate to see the flight curve.</p>
+      </section>
+    </div>
+    <aside id="rangeNote"></aside>
+    <section class="panel trials">
+      <div class="row"><h2>Trial log</h2>
+        <button id="export" disabled>Export CSV <span aria-hidden="true">↓</span></button>
+      </div>
+      <p id="stats" role="status">Add a trial to compare jumps.</p>
+      <table id="results" hidden>
+        <thead><tr><th>Frames</th><th>FPS</th><th>Time</th><th>Rise</th><th aria-label="Remove"></th></tr></thead>
+        <tbody id="entries"></tbody>
+      </table>
+      <p class="fine">Trials stay in this tab until you reload or leave. Export to keep a copy.</p>
+    </section>
+    <details>
+      <summary>How it works and when to use it</summary>
+      <p>In a constant-frame-rate clip, subtract the takeoff frame from the landing frame. Divide by the original frames per second to get flight time T. Use a clip with one frame per original sample. Slow-motion playback, missing frames and variable capture rates can give misleading results.</p>
+      <p>The model estimates how far your center of mass rises from takeoff to the high point. It assumes equal center-of-mass height at takeoff and landing, with gravity acting alone. Changes in posture can bias the result. Keep these estimates separate from standing reach and jump-touch tests.</p>
+      <p><b>Rise = gT² / 8</b>, with standard gravity g = 9.80665 m/s². The horizontal axis shows time. Each curve scales to the current trial. Velocity is vertical, with up positive.</p>
+      <p>Each marker occurs within one frame after its event. Subtracting those two delays changes the duration by at most one frame if both markers are correct. The range here covers timing resolution only. It excludes posture, incorrect frame choices and camera errors.</p>
+      <a href="https://doi.org/10.1007/s40279-024-02098-x">Review of jump height calculations ↗</a>
+    </details>
+  </main>
+  <footer><a href="../">← JumpForge</a><a href="https://github.com/Antman1976/app/issues/new/choose">Report an issue ↗</a></footer>
+</body>
+</html>

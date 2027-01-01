@@ -166,3 +166,7 @@ button:focus-visible,select:focus,input:focus,textarea:focus {outline:2px solid 
   .view.active {animation:none}
   .toast {transition:none}
 }
+
+.lab-link { grid-column:1/-1; display:block; text-decoration:none; color:var(--muted); font-size:.9rem; line-height:1.45 }
+.lab-link strong { display:block; margin-bottom:3px; color:var(--blue2); font-size:1rem }
+.lab-link:hover strong, .lab-link:focus-visible strong { text-decoration:underline }
