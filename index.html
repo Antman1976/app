@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>JumpForge</title>
+<meta name="description" content="Follow a 24-week vertical jump program and compare standing and approach jumps in your browser." />
 <meta name="theme-color" content="#09101a" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -14,30 +15,26 @@
 </head>
 <body>
 <div class="bg"></div>
-<div class="app-shell">
-  <header class="topbar panel">
+<div class="app-shell" data-view="home">
+  <header class="topbar">
     <div class="brand-wrap">
-      <img class="brand-logo" src="logo.svg" alt="JumpForge logo" />
-      <div>
-        <div class="eyebrow">Vertical jump training</div>
-        <h1>JumpForge</h1>
-      </div>
-    </div>
-  </header>
-
-  <section class="focus panel">
-    <div class="focus-copy">
-      <div class="eyebrow">Today's focus</div>
-      <h2 id="focusTitle">Week 1 • Mon</h2>
-      <p id="focusSubtitle">Volume building and clean movement quality.</p>
+      <img class="brand-logo" src="logo.svg" alt="" />
+      <h1>JumpForge</h1>
     </div>
     <div class="focus-controls">
       <label><span>Week</span><select id="weekSelect"></select></label>
-      <label><span>Day</span><select id="daySelect"></select></label>
+      <label class="day-control"><span>Day</span><select id="daySelect"></select></label>
     </div>
-  </section>
+  </header>
 
   <main id="viewContainer" class="view-container">
+    <section class="focus panel">
+      <div class="focus-copy">
+        <div class="eyebrow">Today's focus</div>
+        <h2 id="focusTitle"></h2>
+        <p id="focusSubtitle"></p>
+      </div>
+    </section>
     <section id="homeView" class="view active"></section>
     <section id="programView" class="view"></section>
     <section id="todayView" class="view"></section>
@@ -45,25 +42,26 @@
     <section id="settingsView" class="view"></section>
   </main>
 
-  <nav class="tabbar panel">
-    <button class="tab active" data-nav="home"><span class="tab-ico">⌂</span><span>Home</span></button>
-    <button class="tab" data-nav="program"><span class="tab-ico">▤</span><span>Program</span></button>
-    <button class="tab" data-nav="today"><span class="tab-ico">✓</span><span>Today</span></button>
-    <button class="tab" data-nav="tracker"><span class="tab-ico">◔</span><span>Tracker</span></button>
-    <button class="tab" data-nav="settings"><span class="tab-ico">⚙</span><span>Settings</span></button>
+  <nav class="tabbar panel" aria-label="Main">
+    <button class="tab" data-nav="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v10H15v-7H9v7H3Z"/></svg><span>Home</span></button>
+    <button class="tab" data-nav="program"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h1m5 0h1"/></svg><span>Program</span></button>
+    <button class="tab" data-nav="today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 9 6-6m6 18 6-6M1.5 6.5l5-5m11 21 5-5M6 6l12 12M8 4l12 12M4 8l12 12"/></svg><span>Today</span></button>
+    <button class="tab" data-nav="tracker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v16h18M7 15l4-5 4 2 6-8m-5 0h5v5"/></svg><span>Tracker</span></button>
+    <button class="tab" data-nav="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg><span>Settings</span></button>
   </nav>
 </div>
 
 <div id="exerciseModal" class="modal hidden" aria-hidden="true">
   <div class="modal-backdrop" data-close="modal"></div>
-  <div class="modal-sheet panel">
-    <button class="modal-close" data-close="modal">×</button>
+  <div class="modal-sheet panel" role="dialog" aria-modal="true" aria-labelledby="exerciseTitle">
+    <button class="modal-close" aria-label="Close exercise details" data-close="modal">×</button>
     <div id="modalContent"></div>
   </div>
 </div>
 
 <div id="toast" class="toast"></div>
 <input id="importInput" type="file" accept="application/json" hidden />
+<script src="tracker.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -1,0 +1,35 @@
+name: JumpForge feedback
+description: Report a problem, suggest a change, or describe a project using JumpForge.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is public. Please use made-up examples and leave out personal information, team names, and backup files.
+  - type: dropdown
+    id: topic
+    attributes:
+      label: What are you sharing?
+      options:
+        - Something went wrong
+        - A feature or accessibility suggestion
+        - How I use JumpForge
+    validations:
+      required: true
+  - type: textarea
+    id: task
+    attributes:
+      label: What were you trying to do?
+      description: Include steps for a bug, or explain which part of JumpForge you use and why.
+      placeholder: I saved an approach jump for week 3 and tried to compare it with week 1.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What happened and what would help?
+      description: For a bug, include what you expected and what you saw. For a use case, a public link is welcome if you can share it.
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: iPhone with Safari

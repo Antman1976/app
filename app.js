@@ -119,41 +119,261 @@ function noteKey(w,d){ return w+'|'+d; }
 function toast(msg){ el.toast.textContent = msg; el.toast.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(()=>el.toast.classList.remove('show'), 2200); }
 function getDayProgress(w,d){ const day = dayObj(w,d); let done = 0; day.exercises.forEach((_,i)=>{ if (state.checks[checkKey(w,d,i)]) done += 1; }); const total = day.exercises.length; return {done:done,total:total,pct:total?Math.round(done*100/total):0}; }
 function getWeekProgress(w){ const wk = weekObj(w); let done = 0, total = 0; wk.days.forEach((day,di)=>day.exercises.forEach((_,i)=>{ total += 1; if (state.checks[checkKey(w,di,i)]) done += 1; })); return {done:done,total:total,pct:total?Math.round(done*100/total):0}; }
-function best(field){ const vals = Object.values(state.tracker).map(v => Number(v && v[field])).filter(v => !isNaN(v) && v > 0); return vals.length ? Math.max.apply(null, vals) : null; }
 function progress(p){ return '<div class="progress"><span style="width:'+p+'%"></span></div>'; }
 function selectedLoad(ex){ if (!ex.intensity || ex.intensity.indexOf('%') === -1) return ''; var m = ex.intensity.match(/(\d+(?:\.\d+)?)%/); if (!m) return ''; var pct = parseFloat(m[1])/100; var max = ''; var n = ex.name.toLowerCase(); if (n.indexOf('front squat') !== -1) max = Number(state.maxes.frontSquat); else if (n.indexOf('squat') !== -1) max = Number(state.maxes.backSquat); else if (n.indexOf('clean') !== -1 && n.indexOf('pull') === -1) max = Number(state.maxes.powerClean); else if (n.indexOf('snatch') !== -1) max = Number(state.maxes.powerSnatch); else if (n.indexOf('rdl') !== -1) max = Number(state.maxes.rdl); return max && !isNaN(max) ? 'Suggested load: ' + Math.round(max*pct) + ' lb' : ''; }
-function exerciseCard(ex,w,d,i,withCheck){ var checked = !!state.checks[checkKey(w,d,i)]; var meta = [ex.sets?ex.sets+' sets':'', ex.reps||'', ex.intensity||''].filter(Boolean).join(' • '); var load = selectedLoad(ex); return '<div class="exercise-card '+(checked?'completed':'')+'" data-open-ex="'+w+'|'+d+'|'+i+'">'+(withCheck?('<input class="check" type="checkbox" '+(checked?'checked':'')+' data-check="'+w+'|'+d+'|'+i+'">'):'<div></div>')+'<div class="exercise-main"><h4>'+ex.name+'</h4><div class="exercise-meta">'+(meta||'Tap for details')+'</div>'+(load?'<div class="exercise-note">'+load+'</div>':'')+(ex.note?'<div class="exercise-note">'+ex.note+'</div>':'')+'</div><div class="exercise-cta">Details</div></div>'; }
-function renderHome(){ var wk = weekObj(state.activeWeek), dy = dayObj(state.activeWeek, state.activeDay), wp = getWeekProgress(state.activeWeek), dp = getDayProgress(state.activeWeek, state.activeDay); return '<div class="stack">'+
-  '<section class="panel section"><div class="badge-row"><span class="badge '+(wk.deload?'warn':'success')+'">'+(wk.deload?'Deload':'Month '+wk.month)+'</span><span class="badge">Jump split '+wk.split.low+'/'+wk.split.max+'</span></div>'+
-  '<div class="metric-grid" style="margin-top:12px"><div class="metric"><span class="metric-label">Today</span><div class="metric-value">'+dy.short+'</div><div class="metric-sub">'+dy.type+'</div></div><div class="metric"><span class="metric-label">Week</span><div class="metric-value">'+state.activeWeek+'</div><div class="metric-sub">'+wk.title+'</div></div><div class="metric"><span class="metric-label">Today complete</span><div class="metric-value">'+dp.pct+'%</div><div class="metric-sub">'+dp.done+'/'+dp.total+' items</div></div><div class="metric"><span class="metric-label">Standing PR</span><div class="metric-value">'+(best('standingVertical') ? best('standingVertical')+' in' : '—')+'</div><div class="metric-sub">Approach '+(best('approachJump') ? best('approachJump')+' in' : '—')+'</div></div></div>'+
-  '<div style="margin-top:12px">'+progress(wp.pct)+'</div><div class="progress-meta"><span>'+wk.title+'</span><span>'+wk.subtitle+'</span></div><div class="action-row" style="margin-top:12px"><button class="btn primary" data-nav="today">Open today</button><button class="btn secondary" data-nav="program">View week</button></div></section>'+
-  '<section class="panel section"><h3>Today’s preview</h3><div class="exercise-list">'+dy.exercises.slice(0,4).map(function(ex,i){ return exerciseCard(ex, state.activeWeek, state.activeDay, i, false); }).join('')+'</div></section></div>'; }
-function renderProgram(){ var wk = weekObj(state.browseWeek), dy = dayObj(state.browseWeek, state.browseDay), wp = getWeekProgress(state.browseWeek); return '<div class="stack"><section class="panel section"><div class="action-row" style="justify-content:space-between;align-items:center"><div><h3>Program browser</h3><div class="muted">Week '+wk.week+' • '+wk.title+'</div></div><select id="browseWeekSelect" style="max-width:92px">'+PROGRAM.map(function(w){ return '<option value="'+w.week+'" '+(w.week===state.browseWeek?'selected':'')+'>'+w.week+'</option>'; }).join('')+'</select></div><div style="margin-top:10px">'+progress(wp.pct)+'</div><div class="progress-meta"><span>'+wk.subtitle+'</span><span>'+wp.done+'/'+wp.total+'</span></div></section><section class="panel section"><div class="day-pills">'+wk.days.map(function(d,i){ return '<button class="day-pill '+(i===state.browseDay?'active':'')+'" data-browse-day="'+i+'"><strong>'+d.short+'</strong><span>'+d.type+'</span></button>'; }).join('')+'</div></section><section class="panel section"><div class="badge-row"><span class="badge">'+dy.day+'</span><span class="badge">'+dy.type+'</span><span class="badge">'+getDayProgress(state.browseWeek,state.browseDay).pct+'%</span></div><p class="muted" style="margin-top:10px">'+dy.focus+'</p><div class="exercise-list" style="margin-top:10px">'+dy.exercises.map(function(ex,i){ return exerciseCard(ex, state.browseWeek, state.browseDay, i, false); }).join('')+'</div></section></div>'; }
-function renderToday(){ var wk = weekObj(state.activeWeek), dy = dayObj(state.activeWeek, state.activeDay), dp = getDayProgress(state.activeWeek,state.activeDay), note = state.notes[noteKey(state.activeWeek,state.activeDay)] || { readiness:7, note:'' }; return '<div class="stack"><section class="panel section"><div class="day-pills">'+wk.days.map(function(d,i){ return '<button class="day-pill '+(i===state.activeDay?'active':'')+'" data-active-day="'+i+'"><strong>'+d.short+'</strong><span>'+d.type+'</span></button>'; }).join('')+'</div></section><section class="panel section"><div class="badge-row"><span class="badge">'+dy.day+'</span><span class="badge">'+dy.type+'</span><span class="badge">'+dp.done+'/'+dp.total+'</span></div><p class="muted" style="margin-top:10px">'+dy.focus+'</p><div style="margin-top:10px">'+progress(dp.pct)+'</div><div class="progress-meta"><span>Session progress</span><span>'+dp.pct+'%</span></div></section><section class="panel section"><h3>Jump timer</h3><div class="timer"><div class="timer-phase">Session split</div><div class="timer-time">'+wk.split.low+':00 / '+wk.split.max+':00</div><div class="timer-sub">Low-effort / max-effort minutes for this week.</div><div class="segment"><div class="segment-label"><span>Low effort</span><span>'+wk.split.low+' min</span></div>'+progress(Math.round((wk.split.low/(wk.split.low+wk.split.max))*100))+'</div><div class="segment"><div class="segment-label"><span>Max effort</span><span>'+wk.split.max+' min</span></div>'+progress(Math.round((wk.split.max/(wk.split.low+wk.split.max))*100))+'</div></div></section><section class="panel section"><h3>Workout</h3><div class="exercise-list">'+dy.exercises.map(function(ex,i){ return exerciseCard(ex, state.activeWeek, state.activeDay, i, true); }).join('')+'</div></section><section class="panel section"><h3>Session notes</h3><div class="grid2"><label><span>Readiness (1–10)</span><input id="todayReadiness" type="number" min="1" max="10" value="'+(note.readiness || 7)+'"></label><div></div></div><label style="display:block;margin-top:10px"><span>Notes</span><textarea id="todayNote">'+(note.note || '')+'</textarea></label><div class="action-row" style="margin-top:10px"><button class="btn primary" id="saveTodayNoteBtn">Save note</button><button class="btn ghost" id="resetTodayBtnInner">Reset checks</button></div></section></div>'; }
-function renderTracker(){ var entry = objectOrBlank(state.tracker[state.activeWeek]); var history = Object.keys(state.tracker).sort(function(a,b){ return Number(a)-Number(b); }); return '<div class="stack"><section class="panel section"><h3>Weekly tracker</h3><p class="muted">Log one entry each week so you can track bounce, bodyweight, and recovery.</p><div class="grid2"><label><span>Bodyweight</span><input id="trackBodyweight" type="number" value="'+(entry.bodyweight || '')+'"></label><label><span>Standing vertical</span><input id="trackStanding" type="number" value="'+(entry.standingVertical || '')+'"></label><label><span>Approach jump</span><input id="trackApproach" type="number" value="'+(entry.approachJump || '')+'"></label><label><span>Sleep hours</span><input id="trackSleep" type="number" step="0.1" value="'+(entry.sleep || '')+'"></label><label><span>Leg feel (1–10)</span><input id="trackLegFeel" type="number" min="1" max="10" value="'+(entry.legFeel || '')+'"></label><label><span>Readiness (1–10)</span><input id="trackReadiness" type="number" min="1" max="10" value="'+(entry.readiness || '')+'"></label></div><label style="display:block;margin-top:10px"><span>Notes</span><textarea id="trackNotes">'+(entry.notes || '')+'</textarea></label><div class="action-row" style="margin-top:10px"><button id="saveTrackerBtn" class="btn primary">Save week '+state.activeWeek+'</button><button id="clearTrackerBtn" class="btn ghost">Clear week</button></div></section><section class="panel section"><h3>Saved history</h3><div class="history-list">'+(history.length ? history.map(function(k){ var it = objectOrBlank(state.tracker[k]); return '<div class="history-item"><div class="badge-row"><span class="badge">Week '+k+'</span>'+(it.sleep?'<span class="badge">'+it.sleep+' hr sleep</span>':'')+'</div><div class="muted" style="margin-top:8px">'+(it.bodyweight?('BW '+it.bodyweight+' lb'):'BW —')+' • '+(it.standingVertical?('Standing '+it.standingVertical+' in'):'Standing —')+' • '+(it.approachJump?('Approach '+it.approachJump+' in'):'Approach —')+' • '+(it.legFeel?('Leg feel '+it.legFeel+'/10'):'Leg feel —')+'</div></div>'; }).join('') : '<div class="empty">No tracker entries saved yet.</div>')+'</div></section></div>'; }
-function renderSettings(){ return '<div class="stack"><section class="panel section"><h3>Program calendar</h3><div class="settings-grid"><label><span>Program start date</span><input id="startDateInput" type="date" value="'+(state.settings.startDate || '')+'"></label><label><span>Auto-follow current day</span><select id="autoFollowSelect"><option value="true" '+(state.settings.autoFollow?'selected':'')+'>On</option><option value="false" '+(!state.settings.autoFollow?'selected':'')+'>Off</option></select></label></div><div class="action-row" style="margin-top:10px"><button id="saveSettingsBtn" class="btn primary">Save calendar</button></div></section><section class="panel section"><h3>Training maxes</h3><div class="grid2"><label><span>Back squat</span><input id="maxBackSquat" type="number" value="'+state.maxes.backSquat+'"></label><label><span>Front squat</span><input id="maxFrontSquat" type="number" value="'+state.maxes.frontSquat+'"></label><label><span>Power clean</span><input id="maxPowerClean" type="number" value="'+state.maxes.powerClean+'"></label><label><span>Power snatch</span><input id="maxPowerSnatch" type="number" value="'+state.maxes.powerSnatch+'"></label><label><span>RDL</span><input id="maxRDL" type="number" value="'+state.maxes.rdl+'"></label></div><div class="action-row" style="margin-top:10px"><button id="saveMaxesBtn" class="btn primary">Save maxes</button></div></section><section class="panel section"><h3>Data</h3><div class="action-row"><button id="exportBtn" class="btn secondary">Export JSON</button><button id="importBtn" class="btn ghost">Import JSON</button><button id="resetDataBtn" class="btn danger">Reset all</button></div><p class="muted" style="margin-top:10px">This build uses a fresh storage version so it ignores broken data from older test versions.</p></section></div>'; }
-function objectOrBlank(v){ return v && typeof v === 'object' ? v : {}; }
-function renderView(name){ if (name === 'home') $('homeView').innerHTML = renderHome(); if (name === 'program') $('programView').innerHTML = renderProgram(); if (name === 'today') $('todayView').innerHTML = renderToday(); if (name === 'tracker') $('trackerView').innerHTML = renderTracker(); if (name === 'settings') $('settingsView').innerHTML = renderSettings(); }
+function exerciseMeta(ex) {
+  const sets = ex.sets ? ex.sets + (Number(ex.sets) === 1 ? ' set' : ' sets') : '';
+  const reps = /^\d+([–-]\d+)?$/.test(ex.reps) ? ex.reps + ' reps' : ex.reps;
+  return [sets, reps, ex.intensity].filter(Boolean).join(' • ');
+}
+
+function exerciseCard(ex, week, day, index, withCheck) {
+  const key = checkKey(week, day, index);
+  const checked = !!state.checks[key];
+  const load = selectedLoad(ex);
+  const checkbox = withCheck
+    ? `<input aria-label="Complete ${ex.name}" class="check" type="checkbox"
+          ${checked ? 'checked' : ''} data-check="${key}">`
+    : '';
+  return `<div class="exercise-card ${checked ? 'completed' : ''} ${withCheck ? '' : 'preview'}" data-open-ex="${key}">
+    ${checkbox}
+    <div class="exercise-main">
+      <h4>${ex.name}</h4>
+      <div class="exercise-meta">${exerciseMeta(ex)}</div>
+      ${load ? `<div class="exercise-note">${load}</div>` : ''}
+      ${ex.note ? `<div class="exercise-note">${ex.note}</div>` : ''}
+    </div>
+    <button type="button" class="exercise-cta" aria-label="Details for ${ex.name}">Details</button>
+  </div>`;
+}
+
+function renderHome() {
+  const week = weekObj(state.activeWeek);
+  const day = dayObj(state.activeWeek, state.activeDay);
+  const weekly = getWeekProgress(week.week);
+  const daily = getDayProgress(week.week, state.activeDay);
+  const rows = JumpTracker.measurements(state.tracker);
+  const personalBest = field => {
+    const summary = JumpTracker.summarize(rows, field);
+    return summary ? summary.best + ' in' : '—';
+  };
+  return `<div class="stack">
+    <section class="panel section">
+      <div class="badge-row">
+        <span class="badge ${week.deload ? 'warn' : 'success'}">${week.deload ? 'Deload' : 'Month ' + week.month}</span>
+        <span class="badge">${week.title}</span>
+      </div>
+      <div class="metric-grid">
+        <div class="metric"><span class="metric-label">Today</span>
+          <div class="metric-value">${daily.pct}%</div>
+          <div class="metric-sub">${daily.done} of ${daily.total} exercises</div></div>
+        <div class="metric"><span class="metric-label">This week</span>
+          <div class="metric-value">${weekly.pct}%</div>
+          <div class="metric-sub">${weekly.done} of ${weekly.total} exercises</div></div>
+        <div class="metric"><span class="metric-label">Best standing</span>
+          <div class="metric-value">${personalBest('standing')}</div></div>
+        <div class="metric"><span class="metric-label">Best approach</span>
+          <div class="metric-value">${personalBest('approach')}</div></div>
+      </div>
+      <div class="action-row">
+        <button class="btn primary" data-nav="today">Open today</button>
+        <button class="btn secondary" data-nav="program">View week</button>
+      </div>
+    </section>
+    <section class="panel section"><h3>Today’s preview</h3>
+      <div class="exercise-list">${day.exercises.slice(0, 4).map((ex, i) =>
+        exerciseCard(ex, week.week, state.activeDay, i, false)).join('')}</div>
+    </section>
+  </div>`;
+}
+function renderProgram(){ var wk = weekObj(state.browseWeek), dy = dayObj(state.browseWeek, state.browseDay), wp = getWeekProgress(state.browseWeek); return '<div class="stack"><section class="panel section"><div class="action-row" style="justify-content:space-between;align-items:center"><div><h3>Program browser</h3><div class="muted">Week '+wk.week+' • '+wk.title+'</div></div><select aria-label="Browse week" id="browseWeekSelect" style="max-width:92px">'+PROGRAM.map(function(w){ return '<option value="'+w.week+'" '+(w.week===state.browseWeek?'selected':'')+'>'+w.week+'</option>'; }).join('')+'</select></div><div style="margin-top:10px">'+progress(wp.pct)+'</div><div class="progress-meta"><span>'+wk.subtitle+'</span><span>'+wp.done+'/'+wp.total+'</span></div></section><section class="panel section"><div class="day-pills">'+wk.days.map(function(d,i){ return '<button class="day-pill '+(i===state.browseDay?'active':'')+'" data-browse-day="'+i+'"><strong>'+d.short+'</strong><span>'+d.type+'</span></button>'; }).join('')+'</div></section><section class="panel section"><div class="badge-row"><span class="badge">'+dy.day+'</span><span class="badge">'+dy.type+'</span><span class="badge">'+getDayProgress(state.browseWeek,state.browseDay).pct+'%</span></div><p class="muted" style="margin-top:10px">'+dy.focus+'</p><div class="exercise-list" style="margin-top:10px">'+dy.exercises.map(function(ex,i){ return exerciseCard(ex, state.browseWeek, state.browseDay, i, false); }).join('')+'</div></section></div>'; }
+function escapeText(value) {
+  return String(value == null ? '' : value).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function renderToday(){ var wk = weekObj(state.activeWeek), dy = dayObj(state.activeWeek, state.activeDay), dp = getDayProgress(state.activeWeek,state.activeDay), note = state.notes[noteKey(state.activeWeek,state.activeDay)] || { readiness:7, note:'' }; return '<div class="stack"><section class="panel section"><div class="day-pills">'+wk.days.map(function(d,i){ return '<button class="day-pill '+(i===state.activeDay?'active':'')+'" data-active-day="'+i+'"><strong>'+d.short+'</strong><span>'+d.type+'</span></button>'; }).join('')+'</div></section><section class="panel section"><div class="badge-row"><span class="badge">'+dy.day+'</span><span class="badge">'+dy.type+'</span><span class="badge">'+dp.done+'/'+dp.total+'</span></div><p class="muted" style="margin-top:10px">'+dy.focus+'</p><div style="margin-top:10px">'+progress(dp.pct)+'</div><div class="progress-meta"><span>Session progress</span><span>'+dp.pct+'%</span></div></section><section class="panel section"><h3>Jump intervals</h3><div class="timer"><div class="timer-phase">Session split</div><div class="timer-time">'+wk.split.low+':00 / '+wk.split.max+':00</div><div class="timer-sub">Low-effort / max-effort minutes for this week.</div><div class="segment"><div class="segment-label"><span>Low effort</span><span>'+wk.split.low+' min</span></div>'+progress(Math.round((wk.split.low/(wk.split.low+wk.split.max))*100))+'</div><div class="segment"><div class="segment-label"><span>Max effort</span><span>'+wk.split.max+' min</span></div>'+progress(Math.round((wk.split.max/(wk.split.low+wk.split.max))*100))+'</div></div></section><section class="panel section"><h3>Workout</h3><div class="exercise-list">'+dy.exercises.map(function(ex,i){ return exerciseCard(ex, state.activeWeek, state.activeDay, i, true); }).join('')+'</div></section><section class="panel section"><h3>Session notes</h3><div class="grid2"><label><span>Readiness (1–10)</span><input id="todayReadiness" type="number" min="1" max="10" value="'+escapeText(note.readiness || 7)+'"></label><div></div></div><label style="display:block;margin-top:10px"><span>Notes</span><textarea id="todayNote">'+escapeText(note.note || '')+'</textarea></label><div class="action-row" style="margin-top:10px"><button class="btn primary" id="saveTodayNoteBtn">Save note</button><button class="btn ghost" id="resetTodayBtnInner">Reset checks</button></div></section></div>'; }
+function renderTracker() {
+  const week = state.activeWeek;
+  const view = $('trackerView');
+  view.innerHTML = JumpTracker.render(state.tracker, week);
+  const form = $('weeklyLog');
+  JumpTracker.fill(form, state.tracker[week]);
+  form.oninput = () => { form.dataset.dirty = 'true'; };
+  form.onsubmit = event => {
+    event.preventDefault();
+    const entry = Object.fromEntries(new FormData(form));
+    entry.notes = entry.notes.trim();
+    if (!Object.values(entry).some(value => value !== '')) {
+      toast('Enter a measurement or note first.');
+      return;
+    }
+    saveTrackerWeek(week, entry);
+  };
+
+  const clear = $('clearTrackerBtn');
+  if (clear) clear.onclick = () => {
+    if (window.confirm('Clear all saved measurements and notes for week ' + week + '?')) {
+      saveTrackerWeek(week, null);
+    }
+  };
+  const download = $('downloadJumps');
+  if (download) download.onclick = () => {
+    const csv = JumpTracker.csv(JumpTracker.measurements(state.tracker));
+    downloadFile(csv, 'text/csv;charset=utf-8', 'jumpforge-jumps.csv');
+  };
+  view.querySelectorAll('[data-log-week]').forEach(button => {
+    button.onclick = () => {
+      if (!canLeaveTracker()) return;
+      selectWeek(Number(button.dataset.logWeek));
+      $('trackStanding').focus({ preventScroll: true });
+      $('weeklyLog').scrollIntoView({ block: 'start' });
+    };
+  });
+}
+
+function canLeaveTracker() {
+  const form = $('weeklyLog');
+  return state.activeView !== 'tracker' || !form || !form.dataset.dirty ||
+    window.confirm('Discard unsaved changes to the week ' + state.activeWeek + ' log?');
+}
+
+function saveTrackerWeek(week, entry) {
+  const next = { ...state.tracker };
+  if (entry) next[week] = entry;
+  else delete next[week];
+  try {
+    localStorage.setItem(STORAGE.tracker, JSON.stringify(next));
+  } catch (error) {
+    toast('Could not save. Check available browser storage.');
+    return;
+  }
+  state.tracker = next;
+  renderTracker();
+  renderView('home');
+  $('viewContainer').scrollTop = 0;
+  toast('Week ' + week + (entry ? ' saved.' : ' cleared.'));
+}
+
+function selectWeek(week) {
+  state.activeWeek = week;
+  state.browseWeek = week;
+  save();
+  renderAll();
+  $('viewContainer').scrollTop = 0;
+}
+
+function renderSettings(){ return '<div class="stack"><section class="panel section"><h3>Program calendar</h3><div class="settings-grid"><label><span>Program start date</span><input id="startDateInput" type="date" value="'+escapeText(state.settings.startDate || '')+'"></label><label><span>Auto-follow current day</span><select id="autoFollowSelect"><option value="true" '+(state.settings.autoFollow?'selected':'')+'>On</option><option value="false" '+(!state.settings.autoFollow?'selected':'')+'>Off</option></select></label></div><div class="action-row" style="margin-top:10px"><button id="saveSettingsBtn" class="btn primary">Save calendar</button></div></section><section class="panel section"><h3>Training maxes</h3><div class="grid2"><label><span>Back squat</span><input id="maxBackSquat" type="number" value="'+escapeText(state.maxes.backSquat)+'"></label><label><span>Front squat</span><input id="maxFrontSquat" type="number" value="'+escapeText(state.maxes.frontSquat)+'"></label><label><span>Power clean</span><input id="maxPowerClean" type="number" value="'+escapeText(state.maxes.powerClean)+'"></label><label><span>Power snatch</span><input id="maxPowerSnatch" type="number" value="'+escapeText(state.maxes.powerSnatch)+'"></label><label><span>RDL</span><input id="maxRDL" type="number" value="'+escapeText(state.maxes.rdl)+'"></label></div><div class="action-row" style="margin-top:10px"><button id="saveMaxesBtn" class="btn primary">Save maxes</button></div></section><section class="panel section"><h3>Data</h3><div class="action-row"><button id="exportBtn" class="btn secondary">Export JSON</button><button id="importBtn" class="btn ghost">Import JSON</button><button id="resetDataBtn" class="btn danger">Reset all</button></div><p class="muted" style="margin-top:10px">Data stays in this browser. Export a JSON backup before clearing site data or switching devices. Backups include your private notes.</p></section></div>'; }
+function renderView(name){ if (name === 'home') $('homeView').innerHTML = renderHome(); if (name === 'program') $('programView').innerHTML = renderProgram(); if (name === 'today') $('todayView').innerHTML = renderToday(); if (name === 'tracker') renderTracker(); if (name === 'settings') $('settingsView').innerHTML = renderSettings(); }
 function renderAll(){ ['home','program','today','tracker','settings'].forEach(function(v){ try { renderView(v); } catch(err) { console.error('render '+v+' failed', err); var target = $(v + 'View'); if (target) target.innerHTML = '<div class="panel section"><div class="empty">'+v.charAt(0).toUpperCase()+v.slice(1)+' failed to render.</div></div>'; } }); bindStatefulControls(); updateFocus(); }
-function updateFocus(){ var wk = weekObj(state.activeWeek), dy = dayObj(state.activeWeek, state.activeDay), dp = getDayProgress(state.activeWeek, state.activeDay); $('focusTitle').textContent = 'Week ' + state.activeWeek + ' • ' + dy.short; $('focusSubtitle').textContent = wk.subtitle + ' ' + dy.focus + (dp.pct ? ' ' + dp.pct + '% complete today.' : ''); $('weekSelect').value = String(state.activeWeek); $('daySelect').value = String(state.activeDay); }
-function switchView(v){ state.activeView = v; document.querySelectorAll('.view').forEach(function(node){ node.classList.toggle('active', node.id === v + 'View'); }); document.querySelectorAll('.tab').forEach(function(node){ node.classList.toggle('active', node.getAttribute('data-nav') === v); }); renderView(v); bindStatefulControls(); save(); $('viewContainer').scrollTo({top:0,behavior:'smooth'}); }
+function updateFocus() {
+  const day = dayObj(state.activeWeek, state.activeDay);
+  $('focusTitle').textContent = day.day + ' · ' + day.type;
+  $('focusSubtitle').textContent = day.focus;
+  $('weekSelect').value = String(state.activeWeek);
+  $('daySelect').value = String(state.activeDay);
+}
+
+function switchView(view) {
+  state.activeView = view;
+  document.querySelector('.app-shell').dataset.view = view;
+  document.querySelectorAll('.view').forEach(node => {
+    node.classList.toggle('active', node.id === view + 'View');
+  });
+  document.querySelectorAll('.tab').forEach(button => {
+    const selected = button.dataset.nav === view;
+    button.classList.toggle('active', selected);
+    if (selected) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
+  renderView(view);
+  bindStatefulControls();
+  save();
+  $('viewContainer').scrollTop = 0;
+}
 function bindStatefulControls(){ var bw = $('browseWeekSelect'); if (bw) bw.onchange = function(){ state.browseWeek = Number(this.value); state.browseDay = 0; save(); renderView('program'); bindStatefulControls(); };
   var sbtn = $('saveTodayNoteBtn'); if (sbtn) sbtn.onclick = function(){ state.notes[state.activeWeek+'|'+state.activeDay] = { readiness: $('todayReadiness').value, note: $('todayNote').value.trim() }; save(); toast('Today’s note saved.'); };
   var rbtn = $('resetTodayBtnInner'); if (rbtn) rbtn.onclick = function(){ var d = dayObj(state.activeWeek, state.activeDay); d.exercises.forEach(function(_,i){ delete state.checks[checkKey(state.activeWeek,state.activeDay,i)]; }); save(); renderView('today'); bindStatefulControls(); toast('Today’s checks reset.'); };
-  var saveTrack = $('saveTrackerBtn'); if (saveTrack) saveTrack.onclick = function(){ state.tracker[state.activeWeek] = { bodyweight:$('trackBodyweight').value, standingVertical:$('trackStanding').value, approachJump:$('trackApproach').value, sleep:$('trackSleep').value, legFeel:$('trackLegFeel').value, readiness:$('trackReadiness').value, notes:$('trackNotes').value.trim() }; save(); renderView('tracker'); bindStatefulControls(); renderView('home'); toast('Week '+state.activeWeek+' saved.'); };
-  var clearTrack = $('clearTrackerBtn'); if (clearTrack) clearTrack.onclick = function(){ delete state.tracker[state.activeWeek]; save(); renderView('tracker'); bindStatefulControls(); renderView('home'); toast('Week cleared.'); };
   var saveSet = $('saveSettingsBtn'); if (saveSet) saveSet.onclick = saveSettings;
-  var dateInput = $('startDateInput'); if (dateInput){ dateInput.onchange = saveSettings; dateInput.onblur = saveSettings; }
+  var dateInput = $('startDateInput'); if (dateInput) dateInput.onchange = saveSettings;
   var autoFollow = $('autoFollowSelect'); if (autoFollow) autoFollow.onchange = saveSettings;
-  var saveMax = $('saveMaxesBtn'); if (saveMax) saveMax.onclick = function(){ state.maxes.backSquat = $('maxBackSquat').value; state.maxes.frontSquat = $('maxFrontSquat').value; state.maxes.powerClean = $('maxPowerClean').value; state.maxes.powerSnatch = $('maxPowerSnatch').value; state.maxes.rdl = $('maxRDL').value; save(); renderView('today'); bindStatefulControls(); renderView('home'); toast('Training maxes saved.'); };
+  var saveMax = $('saveMaxesBtn'); if (saveMax) saveMax.onclick = function(){ state.maxes.backSquat = $('maxBackSquat').value; state.maxes.frontSquat = $('maxFrontSquat').value; state.maxes.powerClean = $('maxPowerClean').value; state.maxes.powerSnatch = $('maxPowerSnatch').value; state.maxes.rdl = $('maxRDL').value; save(); renderView('today'); renderView('home'); renderView('program'); bindStatefulControls(); toast('Training maxes saved.'); };
   var exportBtn = $('exportBtn'); if (exportBtn) exportBtn.onclick = exportData;
   var importBtn = $('importBtn'); if (importBtn) importBtn.onclick = function(){ $('importInput').click(); };
   var resetBtn = $('resetDataBtn'); if (resetBtn) resetBtn.onclick = resetData;
 }
-function saveSettings(){ state.settings.startDate = $('startDateInput') ? $('startDateInput').value : state.settings.startDate; state.settings.autoFollow = $('autoFollowSelect') ? $('autoFollowSelect').value === 'true' : state.settings.autoFollow; if (state.settings.autoFollow && state.settings.startDate) followToday(); save(); renderView('settings'); bindStatefulControls(); updateFocus(); renderView('home'); renderView('program'); renderView('today'); toast('Calendar saved.'); }
-function exportData(){ var data = { ui:{activeView:state.activeView,activeWeek:state.activeWeek,activeDay:state.activeDay,browseWeek:state.browseWeek,browseDay:state.browseDay}, checks:state.checks, notes:state.notes, tracker:state.tracker, maxes:state.maxes, settings:state.settings }; var blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'}); var url = URL.createObjectURL(blob); var a = document.createElement('a'); a.href = url; a.download = 'jumpforge-backup.json'; a.click(); URL.revokeObjectURL(url); toast('Backup exported.'); }
+function saveSettings(){ state.settings.startDate = $('startDateInput') ? $('startDateInput').value : state.settings.startDate; state.settings.autoFollow = $('autoFollowSelect') ? $('autoFollowSelect').value === 'true' : state.settings.autoFollow; if (state.settings.autoFollow && state.settings.startDate) followToday(); save(); renderAll(); toast('Calendar saved.'); }
+function downloadFile(content, mime, filename) {
+  const url = URL.createObjectURL(new Blob([content], { type: mime }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function exportData(){ var data = { ui:{activeView:state.activeView,activeWeek:state.activeWeek,activeDay:state.activeDay,browseWeek:state.browseWeek,browseDay:state.browseDay}, checks:state.checks, notes:state.notes, tracker:state.tracker, maxes:state.maxes, settings:state.settings }; downloadFile(JSON.stringify(data,null,2), 'application/json', 'jumpforge-backup.json'); toast('Backup exported.'); }
 function resetData(){ if (!window.confirm('Reset all local app data?')) return; Object.keys(STORAGE).forEach(function(k){ localStorage.removeItem(STORAGE[k]); }); Object.assign(state, clone(DEFAULT_UI)); state.checks = {}; state.notes = {}; state.tracker = {}; state.maxes = clone(DEFAULT_MAXES); state.settings = clone(DEFAULT_SETTINGS); populateSelects(); renderAll(); switchView('home'); toast('All local data reset.'); }
-function importData(file){ var fr = new FileReader(); fr.onload = function(){ try { var p = JSON.parse(fr.result); Object.assign(state, clone(DEFAULT_UI), objectOnly(p.ui || {}, {})); state.checks = objectOnly(p.checks || {}, {}); state.notes = objectOnly(p.notes || {}, {}); state.tracker = objectOnly(p.tracker || {}, {}); state.maxes = Object.assign(clone(DEFAULT_MAXES), objectOnly(p.maxes || {}, {})); state.settings = Object.assign(clone(DEFAULT_SETTINGS), objectOnly(p.settings || {}, {})); save(); populateSelects(); renderAll(); switchView(state.activeView || 'home'); toast('Backup imported.'); } catch(err) { console.error(err); toast('Import failed.'); } }; fr.readAsText(file); }
+// Accept the six sections written by the existing JSON exporter. A CSV or an
+// unrelated JSON object must never silently replace the athlete's saved weeks.
+function parseBackup(text) {
+  const data = JSON.parse(text);
+  const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+  const inRange = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
+  if (!isRecord(data) || !Object.keys(STORAGE).every(key => isRecord(data[key]))) {
+    throw new Error('Missing backup sections');
+  }
+  const ui = data.ui;
+  if (!['home', 'program', 'today', 'tracker', 'settings'].includes(ui.activeView) ||
+      ![ui.activeWeek, ui.browseWeek].every(n => inRange(n, 1, PROGRAM.length)) ||
+      ![ui.activeDay, ui.browseDay].every(n => inRange(n, 0, DAY_SHORT.length - 1))) {
+    throw new Error('Invalid program position');
+  }
+  for (const [key, entry] of Object.entries(data.tracker)) {
+    if (!inRange(Number(key), 1, PROGRAM.length) || key !== String(Number(key)) || !isRecord(entry)) {
+      throw new Error('Invalid week');
+    }
+  }
+  return data;
+}
+
+function importData(file) {
+  const reader = new FileReader();
+  reader.onerror = () => toast('Could not read this file.');
+  reader.onload = () => {
+    let backup;
+    try {
+      backup = parseBackup(reader.result);
+    } catch (error) {
+      toast('Choose a valid JumpForge JSON backup.');
+      return;
+    }
+    if (!window.confirm('Replace your local workouts, notes and jump history with this backup?')) return;
+    const previous = new Map();
+    try {
+      for (const [key, storageKey] of Object.entries(STORAGE)) {
+        const oldValue = localStorage.getItem(storageKey);
+        localStorage.setItem(storageKey, JSON.stringify(backup[key]));
+        previous.set(storageKey, oldValue);
+      }
+    } catch (error) {
+      for (const [storageKey, value] of [...previous].reverse()) {
+        if (value == null) localStorage.removeItem(storageKey);
+        else localStorage.setItem(storageKey, value);
+      }
+      toast('Could not import. Check available browser storage.');
+      return;
+    }
+    load();
+    populateSelects();
+    renderAll();
+    switchView(state.activeView);
+    toast('Backup imported.');
+  };
+  reader.readAsText(file);
+}
 
 function muscleListForExercise(name){
   var n = String(name || '').toLowerCase();
@@ -171,8 +391,82 @@ function muscleListForExercise(name){
   return ['Full Body'];
 }
 
-function openExercise(w,d,i){ try { var ex = dayObj(w,d).exercises[Number(i)]; if (!ex) return; var meta = [ex.sets ? ex.sets + ' sets' : '', ex.reps || '', ex.intensity || ''].filter(Boolean).join(' • '); var muscles = (typeof muscleListForExercise === 'function' ? muscleListForExercise(ex.name) : ['Full Body']); $('modalContent').innerHTML = '<h3>'+ex.name+'</h3><p class="muted">'+meta+'</p><div class="list-item"><strong>Targets</strong><div class="modal-targets">'+muscles.map(function(m){ return '<span class="modal-target">'+m+'</span>'; }).join('')+'</div></div><p>'+ex.desc+'</p>'+(ex.note ? '<div class="list-item"><strong>Program note</strong><div class="muted">'+ex.note+'</div></div>' : '')+'<div class="list-block"><div class="list-item"><strong>Why it’s here</strong><div class="muted">'+ex.why+'</div></div><div class="list-item"><strong>Cues</strong><div class="muted">• '+ex.cues.join('<br>• ')+'</div></div><div class="list-item"><strong>Avoid</strong><div class="muted">• '+ex.avoid.join('<br>• ')+'</div></div></div>'; $('exerciseModal').classList.remove('hidden'); $('exerciseModal').setAttribute('aria-hidden','false'); } catch (err) { console.error(err); toast('Could not open exercise details.'); } }
-function closeExercise(){ $('exerciseModal').classList.add('hidden'); $('exerciseModal').setAttribute('aria-hidden','true'); }
+let lastExerciseButton;
+function openExercise(w,d,i){
+  lastExerciseButton = document.activeElement;
+ try { var ex = dayObj(w,d).exercises[Number(i)]; if (!ex) return; var meta = exerciseMeta(ex); var muscles = (typeof muscleListForExercise === 'function' ? muscleListForExercise(ex.name) : ['Full Body']); $('modalContent').innerHTML = '<h3 id="exerciseTitle">'+ex.name+'</h3><p class="muted">'+meta+'</p><div class="list-item"><strong>Targets</strong><div class="modal-targets">'+muscles.map(function(m){ return '<span class="modal-target">'+m+'</span>'; }).join('')+'</div></div><p>'+ex.desc+'</p>'+(ex.note ? '<div class="list-item"><strong>Program note</strong><div class="muted">'+ex.note+'</div></div>' : '')+'<div class="list-block"><div class="list-item"><strong>Why it’s here</strong><div class="muted">'+ex.why+'</div></div><div class="list-item"><strong>Cues</strong><div class="muted">• '+ex.cues.join('<br>• ')+'</div></div><div class="list-item"><strong>Avoid</strong><div class="muted">• '+ex.avoid.join('<br>• ')+'</div></div></div>'; $('exerciseModal').classList.remove('hidden'); $('exerciseModal').setAttribute('aria-hidden','false');
+    document.querySelector('.app-shell').setAttribute('inert', '');
+    document.querySelector('.modal-close').focus(); } catch (err) { console.error(err); toast('Could not open exercise details.'); } }
+function closeExercise(){ $('exerciseModal').classList.add('hidden'); $('exerciseModal').setAttribute('aria-hidden','true');
+  document.querySelector('.app-shell').removeAttribute('inert');
+  if (lastExerciseButton) lastExerciseButton.focus();
+}
 function populateSelects(){ $('weekSelect').innerHTML = PROGRAM.map(function(w){ return '<option value="'+w.week+'">'+w.week+'</option>'; }).join(''); $('daySelect').innerHTML = DAY_SHORT.map(function(d,i){ return '<option value="'+i+'">'+d+'</option>'; }).join(''); $('weekSelect').value = String(state.activeWeek); $('daySelect').value = String(state.activeDay); }
-function init(){ load(); populateSelects(); el.toast = $('toast'); $('weekSelect').addEventListener('change', function(){ state.activeWeek = Number(this.value); state.browseWeek = state.activeWeek; save(); renderAll(); }); $('daySelect').addEventListener('change', function(){ state.activeDay = Number(this.value); state.browseDay = state.activeDay; save(); renderAll(); }); $('importInput').addEventListener('change', function(e){ var file = e.target.files && e.target.files[0]; if (file) importData(file); e.target.value = ''; }); document.addEventListener('click', function(e){ var nav = e.target.closest('[data-nav]'); if (nav) { switchView(nav.getAttribute('data-nav')); return; } var open = e.target.closest('[data-open-ex]'); if (open && !e.target.closest('[data-check]')) { var parts = open.getAttribute('data-open-ex').split('|'); openExercise(parts[0], parts[1], parts[2]); return; } var browse = e.target.closest('[data-browse-day]'); if (browse) { state.browseDay = Number(browse.getAttribute('data-browse-day')); save(); renderView('program'); bindStatefulControls(); return; } var active = e.target.closest('[data-active-day]'); if (active) { state.activeDay = Number(active.getAttribute('data-active-day')); save(); renderView('today'); bindStatefulControls(); updateFocus(); return; } if (e.target.closest('[data-close="modal"]')) { closeExercise(); return; } }); document.addEventListener('change', function(e){ var t = e.target; if (t.matches('[data-check]')) { var parts = t.getAttribute('data-check').split('|'); state.checks[checkKey(parts[0], parts[1], parts[2])] = t.checked; save(); renderView('today'); bindStatefulControls(); renderView('home'); renderView('program'); updateFocus(); } }); renderAll(); switchView(state.activeView || 'home'); }
+function init() {
+  load();
+  populateSelects();
+  el.toast = $('toast');
+  $('weekSelect').addEventListener('change', function() {
+    if (canLeaveTracker()) selectWeek(Number(this.value));
+    else this.value = String(state.activeWeek);
+  });
+  $('daySelect').addEventListener('change', function() {
+    state.activeDay = Number(this.value);
+    state.browseDay = state.activeDay;
+    save();
+    renderAll();
+    $('viewContainer').scrollTop = 0;
+  });
+  $('importInput').addEventListener('change', function(e) {
+    const file = e.target.files && e.target.files[0];
+    if (file) importData(file);
+    e.target.value = '';
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !$('exerciseModal').classList.contains('hidden')) closeExercise();
+  });
+  document.addEventListener('click', event => {
+    const nav = event.target.closest('[data-nav]');
+    if (nav) {
+      if (nav.dataset.nav === state.activeView || !canLeaveTracker()) return;
+      if (nav.dataset.nav === 'program' && state.activeView === 'home') {
+        state.browseWeek = state.activeWeek;
+        state.browseDay = state.activeDay;
+      }
+      switchView(nav.dataset.nav);
+      return;
+    }
+    const card = event.target.closest('[data-open-ex]');
+    if (card && !event.target.closest('[data-check]')) {
+      openExercise(...card.dataset.openEx.split('|'));
+      return;
+    }
+    const browse = event.target.closest('[data-browse-day]');
+    const active = event.target.closest('[data-active-day]');
+    if (browse || active) {
+      if (browse) state.browseDay = Number(browse.dataset.browseDay);
+      if (active) state.activeDay = Number(active.dataset.activeDay);
+      save();
+      renderView(browse ? 'program' : 'today');
+      bindStatefulControls();
+      updateFocus();
+      return;
+    }
+    if (event.target.closest('[data-close="modal"]')) closeExercise();
+  });
+  document.addEventListener('change', event => {
+    const checkbox = event.target;
+    if (!checkbox.matches('[data-check]')) return;
+    state.checks[checkbox.dataset.check] = checkbox.checked;
+    save();
+    renderView('today');
+    renderView('home');
+    renderView('program');
+    bindStatefulControls();
+    updateFocus();
+    document.querySelector('[data-check="' + checkbox.dataset.check + '"]').focus({preventScroll:true});
+  });
+  renderAll();
+  switchView(state.activeView || 'home');
+}
 document.addEventListener('DOMContentLoaded', init);
