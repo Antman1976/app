@@ -51,3 +51,27 @@ node --test
 ```
 
 The workout schedule and browser controls live in [app.js](app.js). The measurement calculations, graph, and CSV export live in [tracker.js](tracker.js). See [Contributing](CONTRIBUTING.md) for a short manual test and ways to help.
+
+## Use the jump calculations in another project
+
+The measurement and summary functions in `tracker.js` run in Node.js without a browser or third-party packages. Use week numbers from 1 to 24 as keys and heights in inches. Leave a field out when a jump was not measured.
+
+```js
+const { measurements, summarize, csv } = require('./tracker.js');
+
+const rows = measurements({
+  1: { standingVertical: 24, approachJump: 28.5 },
+  2: { approachJump: 29 },
+  3: { standingVertical: 25.25, approachJump: 28.75 }
+});
+
+console.log(summarize(rows, 'standing').change); // 1.25
+console.log(summarize(rows, 'approach').best);   // 29
+console.log(csv(rows));                          // Week 2 has an empty standing field
+```
+
+A summary is `null` when no height is available for that jump. With one measurement, the summary has a best value and a `null` change. If you adapt these functions for another tool, [share your use case](https://github.com/Antman1976/app/issues/new/choose) so future changes can take it into account.
+
+## License
+
+JumpForge is available under the [MIT License](LICENSE). If you reuse the software, keep the copyright and permission notice with it.
